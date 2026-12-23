@@ -41,37 +41,45 @@ There's no more guessing where a config value came from. `cistell` tells you exa
 
 ## Quick Start (Rust)
 
-Add `cistell-core` to your `Cargo.toml`:
-
-```toml
-[dependencies]
-cistell-core = "0.1.0"
+```bash
+cargo add cistell-core
 ```
 
 ```rust
-use cistell_core::{Config, Secret};
+use cistell_core::{Config, Resolver, Secret};
 
-#[derive(Config, Debug)]
+#[derive(Config)]
+#[config(prefix = "MYAPP", group = "server")]
 struct ServerConfig {
     #[config(default = "127.0.0.1")]
     host: String,
 
-    #[config(default = 8080)]
+    #[config(default = 8080u16)]
     port: u16,
 
-    #[config(env = "API_KEY")]
+    #[config(secret, env_key = "API_KEY", default = "")]
     api_key: Secret<String>,
 }
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
-    let cfg = ServerConfig::load()?;
+    // MYAPP__SERVER__HOST, MYAPP__SERVER__PORT and API_KEY, then the defaults
+    let resolver = Resolver::from_env_and_defaults::<ServerConfig>("MYAPP", "__", "server")?;
+    let config = resolver.resolve::<ServerConfig>()?;
 
-    println!("Resolved Host: {}", cfg.host);
-    // Explain the provenance
-    println!("Provenance:\n{}", cistell_core::explain(&cfg));
-
+    println!("listening on {}:{}", config.host, config.port);
+    println!("key is {} characters long", config.api_key.expose().len());
+    println!("{}", config.explain());
     Ok(())
 }
+```
+
+With `MYAPP__SERVER__PORT=9000` and `API_KEY=abc` in the environment, the last
+line prints where each value came from and hides the secret:
+
+```text
+host = <default> [from: default]
+port = 9000 [from: env var 'MYAPP__SERVER__PORT']
+api_key = <secret> [from: env var 'API_KEY']
 ```
 
 ## Quick Start (Python)
@@ -109,7 +117,7 @@ When resolving a field, Cistell checks the following layers in exact descending 
 | Priority Level | Source                   | Description                                                                                                |
 | -------------- | ------------------------ | ---------------------------------------------------------------------------------------------------------- |
 | 1              | **Explicit/Overridden**  | Programmatically set at runtime via instantiation or context overrides.                                    |
-| 2              | **Environment Variable** | Matches `PREFIX_FIELD_NAME` (or specifically configured `env` key).                                        |
+| 2              | **Environment Variable** | For example `MYAPP__SERVER__PORT` (or the name given with `env_key`).                                      |
 | 3              | **Environment File**     | Value parsed statically from a `.env` file.                                                                |
 | 4              | **Selected Config File** | Value loaded from a specifically pointed `config.toml`, `config.yaml`, or `.json`.                         |
 | 5              | **pyproject.toml**       | Defaults pulled directly from Python packaging `[tool.yourapp]` namespace (if applicable).                 |

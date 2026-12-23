@@ -20,3 +20,8 @@ pub use source::{
 };
 pub use value::duration_from_secs;
 pub use value::ConfigValue;
+
+/// Compiles and runs the Rust examples of the README with `cargo test`.
+#[cfg(doctest)]
+#[doc = include_str!("../../../README.md")]
+struct ReadmeExamples;
