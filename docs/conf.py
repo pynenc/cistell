@@ -118,7 +118,7 @@ myst_substitutions = {
 html_theme = "furo"
 html_title = "Cistell"
 html_logo = "_static/logo.png"
-html_favicon = "_static/logo.png"
+html_favicon = "_static/favicon.png"
 
 language = "en"
 html_static_path = ["_static"]
