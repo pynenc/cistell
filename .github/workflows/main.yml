@@ -52,10 +52,9 @@ jobs:
         run: make check
 
   tests-and-type-check:
-    runs-on: ${{ matrix.os }}
+    runs-on: ubuntu-latest
     strategy:
       matrix:
-        os: [ubuntu-latest, macos-latest]
         python-version: ["3.12", "3.13"]
         rust-version: ["stable"]
       fail-fast: false
